@@ -8,7 +8,6 @@ Find the code for the two classes needed for this sample below:
 ## Main class
 This class builds the application window and contains some code for keyboard shortcuts that allow for movement in the 3D environment
 
-`
 	package main;
 	
 	import java.awt.Dimension;
@@ -205,12 +204,10 @@ This class builds the application window and contains some code for keyboard sho
 		}
 		
 	}
-`
 
 ## Map implementation
 The below class is an implementation the interface MJ3DMap and contains the code to actually build the landscape.
 
-`
 	package main;
 	
 	import java.awt.Color;
@@ -407,5 +404,3 @@ The below class is an implementation the interface MJ3DMap and contains the code
 			return pointColorsArray;
 		}
 	}
-
-`
