@@ -81,11 +81,10 @@ This class builds the application window and contains some code for keyboard sho
 			int detail=6;
 			boolean fog = true;
 			boolean wireframe = false;
-			boolean mergeEdges = true;
 			Color backgroundColor = new Color(170,185,215);
 			float ambientLight = 0.2f;
 			int repeatCount = 5;
-			MJ3DMap map = MapFactory.getMap(seed, detail, mergeEdges, backgroundColor, fog, wireframe, ambientLight, repeatCount);
+			MJ3DMap map = MapFactory.getMap(seed, detail, backgroundColor, fog, wireframe, ambientLight, repeatCount);
 			this.camera = new MJ3DCamera(map);
 			this.camera.setMaxTriadDistance(3000f);
 			this.camera.setPos(new MJ3DVector(0,-500,200));
@@ -230,18 +229,18 @@ The code is slightly more complex than it actually would have to be in order to 
 	import de.rochefort.mj3d.objects.terrains.MJ3DDiamondSquareTerrain;
 
 	public class MapFactory {
-		public static MJ3DMap getMap(long seed, int detail, boolean mergeEdges, Color backgroundColor, boolean fogEffect, boolean wireframe, float ambientLight, int repeatCount){
+		public static MJ3DMap getMap(long seed, int detail, Color backgroundColor, boolean fogEffect, boolean wireframe, float ambientLight, int repeatCount){
 			return MJ3DMapBuilder.newBuilder()
 					.setFoggy(fogEffect)
 					.setWireframe(wireframe)
 					.setBackgroundColor(backgroundColor)
-					.addObjects(getTerrains(seed, detail, mergeEdges, ambientLight, repeatCount))
+					.addObjects(getTerrains(seed, detail, ambientLight, repeatCount))
 					.build();
 		
 		
 		}
 
-		private static List<MJ3DObject> getTerrains(long seed, int detail, boolean mergeEdges, float ambientLight, int repeatCountPerDirection) {
+		private static List<MJ3DObject> getTerrains(long seed, int detail, float ambientLight, int repeatCountPerDirection) {
 			List<MJ3DObject> objects = new ArrayList<MJ3DObject>();
 			int sealevel = 100;
 			Color earthColor = new Color(10, 105, 10);
