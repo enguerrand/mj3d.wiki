@@ -214,7 +214,7 @@ This class builds the application window and contains some code for keyboard sho
 ## Map Building
 The below class is an example of how to build an instance of MJ3DMap and contains the code to actually create the landscape.
 
-package main;
+	package main;
 
 	import java.awt.Color;
 	import java.util.ArrayList;
