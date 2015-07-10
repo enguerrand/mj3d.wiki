@@ -1,6 +1,6 @@
 # Example Screenshot
 Example of what can be done with this library:
-![3d landscape created with mj3d](http://rochefort.de/mj3d/mj3d_screenshot.png)
+![3d landscape created with mj3d](http://rochefort.de/mj3d/mj3d_screenshot_v1.0.png)
 
 # Code to build what's shown on the example screenshot
 Find the code for the two classes needed for this sample below:
@@ -10,18 +10,19 @@ This class builds the application window and contains some code for keyboard sho
 
 	package main;
 	
+	import java.awt.Color;
 	import java.awt.Dimension;
 	import java.awt.GridLayout;
 	import java.awt.Point;
 	import java.awt.event.ActionEvent;
 	import java.awt.event.KeyEvent;
-	
+
 	import javax.swing.AbstractAction;
 	import javax.swing.JComponent;
 	import javax.swing.JFrame;
 	import javax.swing.JPanel;
 	import javax.swing.KeyStroke;
-	
+
 	import de.rochefort.mj3d.math.MJ3DVector;
 	import de.rochefort.mj3d.objects.maps.MJ3DMap;
 	import de.rochefort.mj3d.view.MJ3DCamera;
@@ -77,13 +78,17 @@ This class builds the application window and contains some code for keyboard sho
 	
 			viewerMainPanel.setLayout(new GridLayout(1, 1));
 			long seed=8;
-			int detail=6; 
-			boolean fog = false;
+			int detail=6;
+			boolean fog = true;
+			boolean wireframe = false;
 			boolean mergeEdges = true;
-			MJ3DMap map = new TestMap(seed, detail, mergeEdges, fog, 0.2f, 2);
+			Color backgroundColor = new Color(170,185,215);
+			float ambientLight = 0.2f;
+			int repeatCount = 5;
+			MJ3DMap map = MapFactory.getMap(seed, detail, mergeEdges, backgroundColor, fog, wireframe, ambientLight, repeatCount);
 			this.camera = new MJ3DCamera(map);
-			this.camera.setMaxTriadDistance(2500f);
-			this.camera.setPos(new MJ3DVector(0,0,200));
+			this.camera.setMaxTriadDistance(3000f);
+			this.camera.setPos(new MJ3DVector(0,-500,200));
 			view = new MJ3DView(this, map, camera);
 			viewerMainPanel.add(view); // put viewer on main panel
 			this.setContentPane(viewerMainPanel);
@@ -205,202 +210,72 @@ This class builds the application window and contains some code for keyboard sho
 		
 	}
 
-## Map implementation
-The below class is an implementation of the interface MJ3DMap and contains the code to actually build the landscape.
 
-	package main;
-	
+## Map Building
+The below class is an example of how to build an instance of MJ3DMap and contains the code to actually create the landscape.
+
+package main;
+
 	import java.awt.Color;
 	import java.util.ArrayList;
-	import java.util.LinkedList;
 	import java.util.List;
-	
+
 	import de.rochefort.mj3d.math.MJ3DVector;
-	import de.rochefort.mj3d.objects.MJ3DObjectCompound;
+	import de.rochefort.mj3d.objects.MJ3DObject;
 	import de.rochefort.mj3d.objects.maps.MJ3DMap;
-	import de.rochefort.mj3d.objects.primitives.MJ3DTriad;
+	import de.rochefort.mj3d.objects.maps.MJ3DMapBuilder;
+	import de.rochefort.mj3d.objects.primitives.MJ3DPoint3D;
+	import de.rochefort.mj3d.objects.terrains.EdgeType;
 	import de.rochefort.mj3d.objects.terrains.MJ3DDiamondSquareTerrain;
-	import de.rochefort.mj3d.view.MJ3DViewingPosition;
-	
-	public class TestMap implements MJ3DMap {
-		private int bg;
-		private LinkedList<MJ3DObjectCompound> objects = new LinkedList<MJ3DObjectCompound>();
-		private float minX;
-		private float maxX;
-		private float minY;
-		private float maxY;
-		private float minZ;
-		private float maxZ;
-		private boolean foggy;
-		private MJ3DVector[] pointsArray;
-		private int[][] triadPointsArray;
-		private int[] triadColorsArray;
-		private int[] pointColorsArray;
-	
-		public TestMap(long seed, int detail, boolean mergeEdges, boolean fogEffect, float ambientLight, int repeatCount) {
-			this.foggy=fogEffect;
-			
-			minX=0;
-			maxX=1000;
-			minY=0;
-			maxY=1000;
-			
-			minZ=-10250;
-			maxZ=100050;
+
+	public class MapFactory {
+		public static MJ3DMap getMap(long seed, int detail, boolean mergeEdges, Color backgroundColor, boolean fogEffect, boolean wireframe, float ambientLight, int repeatCount){
+			return MJ3DMapBuilder.newBuilder()
+					.setFoggy(fogEffect)
+					.setWireframe(wireframe)
+					.setBackgroundColor(backgroundColor)
+					.addObjects(getTerrains(seed, detail, mergeEdges, ambientLight, repeatCount))
+					.build();
+		
+		
+		}
+
+		private static List<MJ3DObject> getTerrains(long seed, int detail, boolean mergeEdges, float ambientLight, int repeatCountPerDirection) {
+			List<MJ3DObject> objects = new ArrayList<MJ3DObject>();
 			int sealevel = 100;
-			bg = new Color(170,185,215).getRGB();
 			Color earthColor = new Color(10, 105, 10);
 			int seaColorDeep=new Color(0, 0, 35).getRGB();
 			int seaColorShallow=new Color(30, 30, 135).getRGB();
-			/*
-			 *  Alternative colorscheme
-			 */
-	//		bg = new Color(185,165,165).getRGB();
-	//		Color earthColor = new Color(60, 60, 60);
-	//		int seaColorDeep=Color.ORANGE.darker().getRGB();
-	//		int seaColorShallow=new Color(135, 30, 30).getRGB(); 
-			
-			MJ3DDiamondSquareTerrain terrain = new MJ3DDiamondSquareTerrain(seed, 1000, detail, 0.35f, 300, earthColor, sealevel, seaColorDeep, seaColorShallow,ambientLight);
-			terrain.create(true);
-			objects.add(terrain);
-			List<MJ3DDiamondSquareTerrain> terrains = new ArrayList<MJ3DDiamondSquareTerrain>();
-			terrains.add(terrain);
-			int min = -repeatCount;
-			int max = -min + 1;
-			for(int i=min; i<max; i++){
-				for(int j=min; j<max; j++){
-					if(i==0 && j==0){
-						continue;
-					}
-					MJ3DDiamondSquareTerrain terrain1 = terrain.createCopy();
-					terrain1.translate(new MJ3DVector(i*1000,j*1000,0));
-					objects.add(terrain1);
-					if(mergeEdges){
-						for(MJ3DDiamondSquareTerrain destTerr : terrains){
-							terrain1.mergeEdges(destTerr);
+			MJ3DDiamondSquareTerrain[][] terrains = new MJ3DDiamondSquareTerrain[repeatCountPerDirection][repeatCountPerDirection];
+			for(int i=0; i<repeatCountPerDirection; i++){
+				for(int j=0; j<repeatCountPerDirection; j++){
+					MJ3DDiamondSquareTerrain terrain = new MJ3DDiamondSquareTerrain(seed++, 1000, detail, 0.35f, 300, earthColor, sealevel, seaColorDeep, seaColorShallow,ambientLight);
+					terrains[i][j]=terrain;
+					if(i>0){
+						List<MJ3DPoint3D> preseedList=terrains[i-1][j].getEdgePoints(EdgeType.SOUTH);
+						for(int k=0; k<preseedList.size(); k++){
+							int c = preseedList.get(k).getTerrainPointCol(terrains[i-1][j]);
+							terrain.preSeed(0, c, preseedList.get(k).getZ());
 						}
-						terrains.add(terrain1);
 					}
+					if(j>0){
+						List<MJ3DPoint3D> preseedList=terrains[i][j-1].getEdgePoints(EdgeType.EAST);
+						for(int k=0; k<preseedList.size(); k++){
+							int r = preseedList.get(k).getTerrainPointRow(terrains[i][j-1]);
+							terrain.preSeed(r, 0, preseedList.get(k).getZ());
+						}
+					}
+					terrain.create(false);
+					terrain.translate(new MJ3DVector(i*1000,j*1000,0));
+					if(i>0){
+						terrain.merge(terrains[i-1][j], EdgeType.NORTH, EdgeType.SOUTH);
+					}
+					if(j>0){
+						terrain.merge(terrains[i][j-1], EdgeType.WEST, EdgeType.EAST);
+					}
+					objects.add(terrain);
 				}
 			}
-	
-			List<MJ3DVector> pointsList = new ArrayList<MJ3DVector>();
-			List<MJ3DTriad> triadList = new ArrayList<MJ3DTriad>();
-			for(MJ3DObjectCompound obj: objects){
-				pointsList.addAll(obj.getPoints());
-				triadList.addAll(obj.getTriads());
-			}
-			pointsArray = new MJ3DVector[pointsList.size()];
-			pointColorsArray = new int[pointsList.size()];
-			triadPointsArray = new int[triadList.size()][3] ;
-			triadColorsArray = new int[triadList.size()] ;
-			int[] pointsRedArray = new int[pointsList.size()] ;
-			int[] pointsGreenArray = new int[pointsList.size()] ;
-			int[] pointsBlueArray = new int[pointsList.size()] ;
-			int[] pointsTriadCountArray = new int[pointsList.size()] ;
-			for(int i=0; i<pointsArray.length; i++){
-				pointsList.get(i).setIndex(i);
-				pointsArray[i]=pointsList.get(i);
-			}
-			
-			for(int triadIndex=0; triadIndex<triadPointsArray.length; triadIndex++){
-				triadColorsArray[triadIndex]=triadList.get(triadIndex).getColor().getRGB();
-				for(int vertice=0; vertice<3; vertice++){
-					int pointIndex = triadList.get(triadIndex).getPoints()[vertice].getIndex();
-					triadPointsArray[triadIndex][vertice]=pointIndex;
-					pointsRedArray[pointIndex]+=triadList.get(triadIndex).getColor().getRed();
-					pointsGreenArray[pointIndex]+=triadList.get(triadIndex).getColor().getGreen();
-					pointsBlueArray[pointIndex]+=triadList.get(triadIndex).getColor().getBlue();
-					pointsTriadCountArray[pointIndex]++;
-				}
-			}
-			for(int i=0; i<pointColorsArray.length; i++){
-				int red = (int)(pointsRedArray[i]/(float)pointsTriadCountArray[i]);
-				int green = (int)(pointsGreenArray[i]/(float)pointsTriadCountArray[i]);
-				int blue = (int)(pointsBlueArray[i]/(float)pointsTriadCountArray[i]);
-				pointColorsArray[i]=(new Color(red, green, blue)).getRGB();
-			}
-			for(int i=0; i<triadList.size(); i++){
-				
-				triadColorsArray[i]=triadList.get(i).getColor().getRGB();
-				for(int p=0; p<3; p++)
-					triadPointsArray[i][p]=triadList.get(i).getPoints()[p].getIndex();
-			}
-			
-		}
-	
-		@Override
-		public List<MJ3DObjectCompound> getObjects(MJ3DViewingPosition viewingPosition) {
 			return objects;
-		}
-	
-		@Override
-		public int getBackgroundColor(MJ3DViewingPosition viewingPosition) {
-			return bg;
-		}
-	
-		@Override
-		public float getMinX() {
-			return minX;
-		}
-	
-		@Override
-		public float getMaxX() {
-			return maxX;
-		}
-	
-		@Override
-		public float getMinY() {
-			return minY;
-		}
-	
-		@Override
-		public float getMaxY() {
-			return maxY;
-		}
-	
-		@Override
-		public float getMinZ() {
-			return minZ;
-		}
-	
-		@Override
-		public float getMaxZ() {
-			return maxZ;
-		}
-	
-		@Override
-		public boolean isFoggy() {
-			return foggy;
-		}
-	
-		@Override
-		public int getPointsCount() {
-			return pointsArray.length;
-		}
-	
-		@Override
-		public int getTriadCount() {
-			return triadPointsArray.length;
-		}
-	
-		@Override
-		public MJ3DVector[] getPointsArray() {
-			return pointsArray;
-		}
-	
-		@Override
-		public int[][] getTriadPointsArray() {
-			return triadPointsArray;
-		}
-	
-		@Override
-		public int[] getTriadColorsArray() {
-			return triadColorsArray;
-		}
-	
-		@Override
-		public int[] getPointColorsArray() {
-			return pointColorsArray;
 		}
 	}
